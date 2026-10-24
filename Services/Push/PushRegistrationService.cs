@@ -24,7 +24,7 @@ public class PushRegistrationService : IPushRegistrationService
     {
         try
         {
-            token ??= await GetDeviceTokenAsync();
+            token ??= await ReadDeviceTokenAsync();
             if (string.IsNullOrWhiteSpace(token))
             {
                 return;
@@ -38,17 +38,28 @@ public class PushRegistrationService : IPushRegistrationService
         }
     }
 
-    public async Task UnregisterAsync()
+    public async Task<string?> GetDeviceTokenAsync()
     {
         try
         {
-            var token = await GetDeviceTokenAsync();
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                return;
-            }
+            return await ReadDeviceTokenAsync();
+        }
+        catch (Exception ex)
+        {
+            _telemetry.TrackException(ex);
+            return null;
+        }
+    }
 
-            using var _ = await _httpClient.PostAsJsonAsync("api/push-devices/unregister", new { Token = token });
+    public async Task ResetDeviceTokenAsync()
+    {
+        try
+        {
+#if ANDROID
+            await FirebaseMessaging.Instance.DeleteToken().AsAsync();
+#else
+            await Task.CompletedTask;
+#endif
         }
         catch (Exception ex)
         {
@@ -56,7 +67,7 @@ public class PushRegistrationService : IPushRegistrationService
         }
     }
 
-    private static async Task<string?> GetDeviceTokenAsync()
+    private static async Task<string?> ReadDeviceTokenAsync()
     {
 #if ANDROID
         // Throws IllegalStateException when the build had no google-services.json (FirebaseApp

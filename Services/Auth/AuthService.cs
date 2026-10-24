@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Servus.Mobile.Services.Notifications;
 using Servus.Mobile.Services.Push;
 using Servus.Mobile.Services.Realtime;
 
@@ -12,14 +13,25 @@ public class AuthService : IAuthService
     private readonly IRealtimeClient _realtimeClient;
     private readonly ISessionManager _sessionManager;
     private readonly IPushRegistrationService _pushRegistration;
+    private readonly ILocalNotifier _notifier;
+    private readonly PendingLogoutStore _pendingLogouts;
 
-    public AuthService(HttpClient httpClient, ITokenStore tokenStore, IRealtimeClient realtimeClient, ISessionManager sessionManager, IPushRegistrationService pushRegistration)
+    public AuthService(
+        HttpClient httpClient,
+        ITokenStore tokenStore,
+        IRealtimeClient realtimeClient,
+        ISessionManager sessionManager,
+        IPushRegistrationService pushRegistration,
+        ILocalNotifier notifier,
+        PendingLogoutStore pendingLogouts)
     {
         _httpClient = httpClient;
         _tokenStore = tokenStore;
         _realtimeClient = realtimeClient;
         _sessionManager = sessionManager;
         _pushRegistration = pushRegistration;
+        _notifier = notifier;
+        _pendingLogouts = pendingLogouts;
     }
 
     public async Task<AuthResult> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
@@ -45,7 +57,7 @@ public class AuthService : IAuthService
                 return AuthResult.Fail("Resposta inválida do servidor.");
             }
 
-            await _tokenStore.SaveTokensAsync(body.Token, body.RefreshToken);
+            await _sessionManager.StartSessionAsync(body.Token, body.RefreshToken);
             await _realtimeClient.ConnectAsync();
             return AuthResult.Ok();
         }
@@ -82,7 +94,7 @@ public class AuthService : IAuthService
             return AuthResult.Fail("Resposta inválida do servidor.");
         }
 
-        await _tokenStore.SaveTokensAsync(body.Token, body.RefreshToken);
+        await _sessionManager.StartSessionAsync(body.Token, body.RefreshToken);
         await _realtimeClient.ConnectAsync();
         return AuthResult.Ok();
     }
@@ -145,6 +157,8 @@ public class AuthService : IAuthService
 
     public async Task<bool> TryRestoreSessionAsync(CancellationToken cancellationToken = default)
     {
+        _ = _pendingLogouts.FlushAsync(TrySendLogoutAsync);
+
         var token = await _sessionManager.GetValidAccessTokenAsync(cancellationToken);
         if (token is null)
         {
@@ -181,6 +195,8 @@ public class AuthService : IAuthService
 
     public async Task WarmUpAsync()
     {
+        _ = _pendingLogouts.FlushAsync(TrySendLogoutAsync);
+
         try
         {
             using var _ = await _httpClient.GetAsync("health/warm");
@@ -190,26 +206,43 @@ public class AuthService : IAuthService
         }
     }
 
+    // No authenticated call before the session ends: unregistering the device on its own used to
+    // go through AuthHeaderHandler, which could refresh and leave a new refresh token behind the
+    // one logout then revoked. The API now removes the device in the logout itself.
     public async Task LogoutAsync()
     {
-        var refreshToken = await _tokenStore.GetRefreshTokenAsync();
-        await _pushRegistration.UnregisterAsync();
+        // Read before ResetDeviceTokenAsync below, which is what makes this token stop working.
+        var pushToken = await _pushRegistration.GetDeviceTokenAsync();
+        var refreshToken = await _sessionManager.EndSessionAsync();
         await _realtimeClient.DisconnectAsync();
-        await _tokenStore.ClearAsync();
+        _notifier.ClearAll();
 
-        if (string.IsNullOrWhiteSpace(refreshToken))
+        if (!string.IsNullOrWhiteSpace(refreshToken))
         {
-            return;
+            var logout = new PendingLogout(refreshToken, pushToken);
+            if (!await TrySendLogoutAsync(logout))
+            {
+                await _pendingLogouts.AddAsync(logout);
+            }
         }
 
-        // Best effort: the local session is already gone, so a failure here only leaves the
-        // refresh token alive server-side until it expires.
+        // A new FCM token for the next login, even if the API never heard about this logout:
+        // the old one stops delivering, whatever device row still points at it.
+        await _pushRegistration.ResetDeviceTokenAsync();
+    }
+
+    private async Task<bool> TrySendLogoutAsync(PendingLogout logout)
+    {
         try
         {
-            using var _ = await _httpClient.PostAsJsonAsync("api/auth/logout", new { RefreshToken = refreshToken });
+            using var response = await _httpClient.PostAsJsonAsync("api/auth/logout", new { logout.RefreshToken, logout.PushToken });
+
+            // A 400 will never turn into a success, so it is dropped instead of retried forever.
+            return response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.BadRequest;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
+            return false;
         }
     }
 

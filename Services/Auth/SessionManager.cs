@@ -11,7 +11,12 @@ public class SessionManager : ISessionManager
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ITokenStore _tokenStore;
-    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+
+    // Login, logout and refresh all take this lock, and a refresh keeps it across its HTTP call.
+    // So a refresh response is written before logout reads the refresh token, never after logout
+    // cleared the store: a late response used to bring the session back, or overwrite the next
+    // account's (S03 in the 2026-10-23 report).
+    private readonly SemaphoreSlim _sessionLock = new(1, 1);
 
     public SessionManager(IHttpClientFactory httpClientFactory, ITokenStore tokenStore)
     {
@@ -32,12 +37,48 @@ public class SessionManager : ISessionManager
         return IsExpiring(token) ? await RefreshAsync(token, cancellationToken) : token;
     }
 
+    public async Task StartSessionAsync(string accessToken, string refreshToken)
+    {
+        await _sessionLock.WaitAsync();
+        try
+        {
+            await _tokenStore.SaveTokensAsync(accessToken, refreshToken);
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
+    public async Task<string?> EndSessionAsync()
+    {
+        await _sessionLock.WaitAsync();
+        try
+        {
+            var refreshToken = await _tokenStore.GetRefreshTokenAsync();
+            await _tokenStore.ClearAsync();
+            return refreshToken;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
     public async Task<string?> RefreshAsync(string? rejectedToken, CancellationToken cancellationToken = default)
     {
-        await _refreshLock.WaitAsync(cancellationToken);
+        await _sessionLock.WaitAsync(cancellationToken);
         try
         {
             var current = await _tokenStore.GetTokenAsync();
+
+            // Another account signed in after the rejected request went out. Refreshing or
+            // handing back this token would replay the previous user's request as the new one.
+            if (rejectedToken is not null && current is not null && !SameUser(current, rejectedToken))
+            {
+                return null;
+            }
+
             if (!string.IsNullOrWhiteSpace(current) && current != rejectedToken && !IsExpiring(current))
             {
                 return current;
@@ -84,8 +125,15 @@ public class SessionManager : ISessionManager
         }
         finally
         {
-            _refreshLock.Release();
+            _sessionLock.Release();
         }
+    }
+
+    private static bool SameUser(string first, string second)
+    {
+        JwtPayload.Parse(first).TryGetValue("sub", out var firstSub);
+        JwtPayload.Parse(second).TryGetValue("sub", out var secondSub);
+        return firstSub is not null && firstSub == secondSub;
     }
 
     private static bool IsExpiring(string token)

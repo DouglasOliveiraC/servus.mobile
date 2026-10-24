@@ -55,11 +55,15 @@ public static class MauiProgram
 
 		builder.Services.AddSingleton<ITokenStore, SecureTokenStore>();
 		builder.Services.AddSingleton<ISessionManager, SessionManager>();
+		builder.Services.AddSingleton<PendingLogoutStore>();
 		// No AuthHeaderHandler here: the refresh call must not recurse into the handler that
 		// triggered it.
 		builder.Services.AddHttpClient(SessionManager.HttpClientName, client =>
 		{
 			client.BaseAddress = new Uri(ApiConfig.BaseUrl);
+			// Logout waits for a refresh in flight (they share SessionManager's lock), so the
+			// default 100 s would freeze the logout button on a dead network.
+			client.Timeout = TimeSpan.FromSeconds(20);
 		});
 		builder.Services.AddTransient<AuthHeaderHandler>();
 		builder.Services.AddSingleton<Servus.Mobile.Services.Notifications.ILocalNotifier, Servus.Mobile.Services.Notifications.LocalNotifier>();

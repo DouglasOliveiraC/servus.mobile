@@ -20,4 +20,16 @@ public interface ISessionManager
     /// rotates refresh tokens and treats reuse of a rotated one as theft.
     /// </summary>
     Task<string?> RefreshAsync(string? rejectedToken, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Every login stores its tokens through here instead of writing the token store directly,
+    /// so it cannot interleave with a refresh still in flight for the previous session.
+    /// </summary>
+    Task StartSessionAsync(string accessToken, string refreshToken);
+
+    /// <summary>
+    /// Clears the session and returns the refresh token that was current at that moment, after
+    /// any in-flight refresh finished: the one the API must revoke, not an older copy.
+    /// </summary>
+    Task<string?> EndSessionAsync();
 }

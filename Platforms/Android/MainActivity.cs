@@ -9,8 +9,8 @@ namespace Servus.Mobile;
 [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
-	// "event" is set both by LocalNotifier and by FCM, which copies the push data into the
-	// launch intent's extras when the user taps a notification shown in the background.
+	// Set by LocalNotifier on the tap intent. Pushes are data-only, so every notification, in the
+	// foreground or the background, is drawn there with this extra.
 	private const string NotificationEventExtra = "event";
 
 	protected override void OnCreate(Bundle? savedInstanceState)

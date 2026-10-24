@@ -10,8 +10,14 @@ public interface IPushRegistrationService
     Task RegisterAsync(string? token = null);
 
     /// <summary>
-    /// Must run before the session tokens are cleared: the API only removes a device for the
-    /// user who owns it, so the call has to be authenticated.
+    /// The current FCM token, or null when push is unavailable. Logout sends it in the logout
+    /// request so the API removes the device in the same commit that ends the session.
     /// </summary>
-    Task UnregisterAsync();
+    Task<string?> GetDeviceTokenAsync();
+
+    /// <summary>
+    /// Invalidates the FCM token of this install; Firebase hands out a new one, which the next
+    /// login registers. Never throws.
+    /// </summary>
+    Task ResetDeviceTokenAsync();
 }

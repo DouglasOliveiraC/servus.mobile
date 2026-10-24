@@ -10,9 +10,11 @@ namespace Servus.Mobile.Services.Notifications;
 public class LocalNotifier : ILocalNotifier
 {
 #if ANDROID
-    // Same id the API sends in AndroidNotification.ChannelId (FirebasePushSender).
     private const string ChannelId = "servus_alerts";
-    private int _nextNotificationId;
+
+    // Seeded from the uptime clock, not zero: a push that arrives with the app closed starts a
+    // fresh process, and counting from zero again would replace the notifications still shown.
+    private int _nextNotificationId = System.Environment.TickCount & int.MaxValue;
 #endif
 
     public async Task EnsurePermissionAsync()
@@ -71,6 +73,13 @@ public class LocalNotifier : ILocalNotifier
             .Build();
 
         manager.Notify(notificationId, notification);
+#endif
+    }
+
+    public void ClearAll()
+    {
+#if ANDROID
+        NotificationManagerCompat.From(Platform.AppContext).CancelAll();
 #endif
     }
 
