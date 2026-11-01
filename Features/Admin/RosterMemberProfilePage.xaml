@@ -64,7 +64,37 @@
                     Padding="14">
                     <VerticalStackLayout Spacing="4">
                         <Label Text="Prioridade de retorno pendente" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Warning}" />
-                        <Label Text="{Binding ReturnPriorityReason}" FontSize="12.5" TextColor="{StaticResource Warning}" />
+                        <Label
+                            Text="{Binding ReturnPriorityReason}"
+                            IsVisible="{Binding ShowReturnPriorityReasonText}"
+                            FontSize="12.5"
+                            TextColor="{StaticResource Warning}" />
+                        <VerticalStackLayout
+                            Spacing="8"
+                            IsVisible="{Binding HasStructuredReturnPriorities}"
+                            BindableLayout.ItemsSource="{Binding PendingReturnPriorities}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:ReturnPriorityRow">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                            <Label Text="{Binding Title}" FontSize="12.5" FontAttributes="Bold" TextColor="{StaticResource Warning}" />
+                                            <Label Text="{Binding Detail}" FontSize="11.5" TextColor="{StaticResource Warning}" />
+                                        </VerticalStackLayout>
+                                        <Button
+                                            Grid.Column="1"
+                                            Text="Dispensar"
+                                            FontSize="12"
+                                            Padding="12,4"
+                                            HeightRequest="34"
+                                            VerticalOptions="Center"
+                                            BackgroundColor="White"
+                                            TextColor="{StaticResource Warning}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type local:RosterMemberProfileViewModel}}, Path=DismissReturnPriorityCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 

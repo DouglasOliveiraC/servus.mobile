@@ -127,6 +127,15 @@ public class RosterService : IRosterService
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task DismissReturnPriorityAsync(Guid rosterMemberId, QueueType queueType, string? note, CancellationToken cancellationToken = default)
+    {
+        var response = await _httpClient.PostAsJsonAsync(
+            $"api/roster/members/{rosterMemberId}/return-priority/{queueType}/dismiss",
+            new { Note = note },
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task ReorderRosterMemberAsync(Guid rosterMemberId, int newRank, CancellationToken cancellationToken = default)
     {
         var response = await _httpClient.PutAsJsonAsync($"api/roster/members/{rosterMemberId}/position", new { NewRank = newRank }, cancellationToken);

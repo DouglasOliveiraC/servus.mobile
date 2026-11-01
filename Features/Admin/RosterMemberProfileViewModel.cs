@@ -89,6 +89,17 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
     [ObservableProperty]
     public partial bool HasNextUpBadges { get; set; }
 
+    public ObservableCollection<ReturnPriorityRow> PendingReturnPriorities { get; } = [];
+
+    /// <summary>False against an API without the structured list: the page falls back to the reason text.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowReturnPriorityReasonText))]
+    public partial bool HasStructuredReturnPriorities { get; set; }
+
+    public bool ShowReturnPriorityReasonText => !HasStructuredReturnPriorities;
+
+    private Guid _rosterMemberId;
+
     public ObservableCollection<DutyRow> UpcomingDuties { get; } = [];
 
     public ObservableCollection<DutyRow> RecentDuties { get; } = [];
@@ -122,8 +133,37 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
         }
     }
 
+    [RelayCommand]
+    private async Task DismissReturnPriorityAsync(ReturnPriorityRow row)
+    {
+        var confirmed = await Shell.Current.DisplayAlertAsync(
+            "Dispensar prioridade",
+            $"{row.Title}: a próxima geração volta a seguir a ordem normal. Os plantões já gerados não mudam.",
+            "Dispensar",
+            "Cancelar");
+        if (!confirmed) return;
+
+        // Cancelar o prompt devolve null; seguir sem texto é dispensar sem nota.
+        var note = await Shell.Current.DisplayPromptAsync(
+            "Motivo (opcional)", "Fica registrado no histórico da dispensa.", "OK", "Pular", maxLength: 500);
+
+        try
+        {
+            await RunTrackedAsync("RosterMemberProfile.DismissReturnPriority", () =>
+                _rosterService.DismissReturnPriorityAsync(_rosterMemberId, row.QueueType, string.IsNullOrWhiteSpace(note) ? null : note.Trim()));
+        }
+        catch (Exception)
+        {
+            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível dispensar a prioridade.", "OK");
+            return;
+        }
+
+        await LoadAsync();
+    }
+
     private void Apply(RosterMemberProfileDto profile)
     {
+        _rosterMemberId = profile.RosterMemberId;
         MemberName = profile.MemberName;
         RosterName = profile.RosterName;
         QueueStanding = $"{profile.Rank}º de {profile.QueueSize} na ordem da fila";
@@ -167,6 +207,8 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
         NextUpBadges = string.Join(" · ", badges);
         HasNextUpBadges = !string.IsNullOrEmpty(NextUpBadges);
 
+        Fill(PendingReturnPriorities, (profile.PendingReturnPriorities ?? []).Select(ReturnPriorityRow.From));
+        HasStructuredReturnPriorities = PendingReturnPriorities.Count > 0;
         Fill(UpcomingDuties, profile.UpcomingDuties.Select(DutyRow.From));
         Fill(RecentDuties, profile.RecentDuties.Select(DutyRow.From));
         Fill(Swaps, profile.SwapHistory.Select(SwapRow.From));
@@ -178,6 +220,16 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
         target.Clear();
         foreach (var item in source) target.Add(item);
     }
+}
+
+public record ReturnPriorityRow(QueueType QueueType, string Title, string Detail)
+{
+    public static ReturnPriorityRow From(RosterMemberReturnPriorityDto priority) => new(
+        priority.QueueType,
+        priority.QueueType == QueueType.Weekend ? "Fim de semana" : "Dia útil",
+        $"Ausente até {priority.UnavailabilityEndDate:dd/MM/yyyy} · " + (priority.GrantedOn is { } grantedOn
+            ? $"concedida na geração de {grantedOn:dd/MM/yyyy}"
+            : "anterior ao registro da data; apagar a escala não a remove"));
 }
 
 public record DutyRow(string Date, string Shift, string DayType, string Companions, bool HasCompanions, bool IsDraft)

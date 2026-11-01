@@ -89,7 +89,16 @@ public record RosterMemberProfileDto(
     IReadOnlyList<RosterMemberDutyDto> UpcomingDuties,
     IReadOnlyList<RosterMemberDutyDto> RecentDuties,
     IReadOnlyList<RosterMemberSwapDto> SwapHistory,
-    IReadOnlyList<RosterMemberUnavailabilityDto> Unavailabilities);
+    IReadOnlyList<RosterMemberUnavailabilityDto> Unavailabilities,
+    // Nullable: a API anterior a esta versão não manda o campo.
+    IReadOnlyList<RosterMemberReturnPriorityDto>? PendingReturnPriorities = null);
+
+/// <summary>GrantedOn nulo: concedida antes de a API registrar a data; apagar a escala não a remove.</summary>
+public record RosterMemberReturnPriorityDto(
+    QueueType QueueType,
+    DateOnly UnavailabilityEndDate,
+    DateOnly? GrantedOn,
+    string? Reason);
 
 /// <summary>
 /// Completed é o que já passou E está publicado. Draft fica à parte porque um rascunho

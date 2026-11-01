@@ -41,6 +41,7 @@ public interface IRosterService
     Task<Guid> CreateMemberInRosterAsync(Guid rosterId, string name, string? email, string? phone, int rank, CancellationToken cancellationToken = default);
 
     Task RemoveRosterMemberAsync(Guid rosterMemberId, CancellationToken cancellationToken = default);
+    Task DismissReturnPriorityAsync(Guid rosterMemberId, QueueType queueType, string? note, CancellationToken cancellationToken = default);
 
     Task ReorderRosterMemberAsync(Guid rosterMemberId, int newRank, CancellationToken cancellationToken = default);
 
