@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Servus.Mobile.Common;
 using Servus.Mobile.Features.Menu;
 using Servus.Mobile.Services.Auth;
@@ -20,7 +21,7 @@ namespace Servus.Mobile.Features.Home;
 
 // Mirrors servus.web's DashboardPage: one screen, two layouts picked by whether the user
 // administers any organization (AdminDashboard vs MemberDashboard there).
-public partial class DashboardViewModel : BaseViewModel
+public partial class DashboardViewModel : BaseViewModel, IRecipient<SwapUpdatedMessage>, IRecipient<ScheduleUpdatedMessage>
 {
     private const int UpcomingWindowDays = 14;
     private const int SwapTrendWeeks = 6;
@@ -69,6 +70,39 @@ public partial class DashboardViewModel : BaseViewModel
         _pushRegistration = pushRegistration;
         _appMenu = appMenu;
     }
+
+    // The Home is what stays open, so it is where a live event has to show: the next shift and
+    // the pending-swap count would otherwise only change on the next manual refresh.
+    // Tied to the page being on screen rather than to construction: a Home left behind by a
+    // logout stays alive for a while, and each of those would re-run the whole load per event.
+    public void StartListening()
+    {
+        // OnAppearing can fire twice in a row (first show, then the window resuming).
+        if (!WeakReferenceMessenger.Default.IsRegistered<SwapUpdatedMessage>(this))
+        {
+            WeakReferenceMessenger.Default.RegisterAll(this);
+        }
+    }
+
+    public void StopListening() => WeakReferenceMessenger.Default.UnregisterAll(this);
+
+    public void Receive(SwapUpdatedMessage message) => ReloadFromRealtime();
+
+    public void Receive(ScheduleUpdatedMessage message) => ReloadFromRealtime();
+
+    private void ReloadFromRealtime() => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        // An event landing mid-load describes data that load may already have read past.
+        if (IsBusy)
+        {
+            _reloadAfterLoad = true;
+            return;
+        }
+
+        _ = LoadAsync();
+    });
+
+    private bool _reloadAfterLoad;
 
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
@@ -413,14 +447,25 @@ public partial class DashboardViewModel : BaseViewModel
             _appMenu.SetUser(UserEmail, UserInitial, IsAdminOfAnyOrganization, isDemo);
             HasLoaded = true;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // The banner only says "could not load": without this the cause was lost, and an
+            // intermittent failure seen with every API call answering 200 could not be traced.
+            TrackException(ex);
+            System.Diagnostics.Debug.WriteLine($"Dashboard load failed: {ex}");
             HasError = true;
         }
         finally
         {
             IsBusy = false;
             IsRefreshing = false;
+        }
+
+        if (_reloadAfterLoad)
+        {
+            _reloadAfterLoad = false;
+            await LoadAsync();
+            return;
         }
 
         // A notification tapped with the app closed only gets here once login and this load are

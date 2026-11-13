@@ -63,7 +63,8 @@ public class LocalNotifier : ILocalNotifier
         var contentIntent = PendingIntent.GetActivity(context, notificationId, launchIntent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
 
         var notification = new NotificationCompat.Builder(context, ChannelId)
-            .SetSmallIcon(Resource.Mipmap.appicon)!
+            .SetSmallIcon(Resource.Drawable.ic_notification)!
+            .SetColor(unchecked((int)0xFF1F3A5F))!
             .SetContentTitle(title)!
             .SetContentText(message)!
             .SetStyle(new NotificationCompat.BigTextStyle().BigText(message))!

@@ -1,4 +1,4 @@
-﻿using Servus.Mobile.Features.Admin;
+using Servus.Mobile.Features.Admin;
 using Servus.Mobile.Features.CalendarOverrides;
 using Servus.Mobile.Features.Home;
 using Servus.Mobile.Features.JoinOrganization;
@@ -23,6 +23,11 @@ public partial class AppShell : Shell
 		MenuContent.BindingContext = menu;
 		MenuFooter.BindingContext = menu;
 		Navigated += (_, _) => menu.SyncActiveRoute(CurrentState.Location.OriginalString);
+#if ANDROID
+		// Dispatched: the pushed page's app bar is only attached after the navigation event.
+		Navigated += (_, _) => Dispatcher.Dispatch(MatchAppBarsToNavBar);
+		Loaded += (_, _) => MatchAppBarsToNavBar();
+#endif
 
 		Routing.RegisterRoute(nameof(RegisterPage), typeof(RegisterPage));
 
@@ -45,6 +50,40 @@ public partial class AppShell : Shell
 		Routing.RegisterRoute(nameof(MembersPage), typeof(MembersPage));
 		Routing.RegisterRoute(nameof(MemberDetailPage), typeof(MemberDetailPage));
 	}
+
+	public void ReleaseMenu()
+	{
+		MenuContent.BindingContext = null;
+		MenuFooter.BindingContext = null;
+	}
+
+#if ANDROID
+	// Material paints every AppBarLayout with colorPrimary and, edge to edge, that layout reaches
+	// up behind the status bar: Shell only recolours the Toolbar inside it, which left a navy
+	// strip with dark (unreadable) status icons above a white bar. Shell exposes no hook for it.
+	private void MatchAppBarsToNavBar()
+	{
+		if (Platform.CurrentActivity?.Window?.DecorView is not Android.Views.ViewGroup root) return;
+		Paint(root);
+
+		static void Paint(Android.Views.ViewGroup group)
+		{
+			for (var i = 0; i < group.ChildCount; i++)
+			{
+				var child = group.GetChildAt(i);
+				if (child is Google.Android.Material.AppBar.AppBarLayout appBar)
+				{
+					appBar.SetBackgroundColor(Android.Graphics.Color.White);
+				}
+
+				if (child is Android.Views.ViewGroup nested)
+				{
+					Paint(nested);
+				}
+			}
+		}
+	}
+#endif
 
 	// Android back closes an open menu first, as on any native app, instead of popping the page.
 	protected override bool OnBackButtonPressed()

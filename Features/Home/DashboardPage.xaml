@@ -533,7 +533,7 @@
                                         CornerRadius="4,4,0,0"
                                         ShowDataLabels="True">
                                         <chart:ColumnSeries.DataLabelSettings>
-                                            <chart:CartesianDataLabelSettings>
+                                            <chart:CartesianDataLabelSettings UseSeriesPalette="False" LabelPlacement="Outer">
                                                 <chart:CartesianDataLabelSettings.LabelStyle>
                                                     <chart:ChartDataLabelStyle TextColor="{StaticResource Neutral900}" FontSize="10.5" FontAttributes="Bold" />
                                                 </chart:CartesianDataLabelSettings.LabelStyle>

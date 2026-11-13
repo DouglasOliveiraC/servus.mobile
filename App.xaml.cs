@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;
 using Servus.Mobile.Services.Auth;
 using Servus.Mobile.Services.Navigation;
@@ -19,7 +19,15 @@ public partial class App : Application
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		return new Window(new AppShell(_services.GetRequiredService<Features.Menu.AppMenuViewModel>()));
+		var shell = new AppShell(_services.GetRequiredService<Features.Menu.AppMenuViewModel>());
+		var window = new Window(shell);
+		// Android destroys the activity on Back from the Home but keeps the process, so the next
+		// launch builds a second shell next to this one. The menu view model is a singleton: left
+		// bound, this dead shell's labels were updated on the next dashboard load, threw
+		// ObjectDisposedException from their disposed handlers, and the Home showed "could not
+		// load" over an empty menu even though every request had succeeded.
+		window.Destroying += (_, _) => shell.ReleaseMenu();
+		return window;
 	}
 
 	protected override void OnSleep()

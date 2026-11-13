@@ -19,7 +19,7 @@
     </Style>
 
     <Style TargetType="BoxView">
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Neutral900}, Dark={StaticResource Neutral200}}" />
+        <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource Neutral900}, Dark={StaticResource Neutral200}}" />
     </Style>
 
     <Style TargetType="Button">

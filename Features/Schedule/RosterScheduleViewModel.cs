@@ -112,7 +112,7 @@ public partial class RosterScheduleViewModel : BaseViewModel, IRecipient<SwapUpd
             var counts = await _rosterService.GetDutyCountsAsync(RosterId);
             var totalAssignments = counts.Sum(c => c.AssignmentCount);
             SummaryText = counts.Count > 0
-                ? $"{totalAssignments} plantão(ões) distribuídos entre {counts.Count} membro(s)"
+                ? $"{(totalAssignments == 1 ? "1 plantão distribuído" : $"{totalAssignments} plantões distribuídos")} entre {(counts.Count == 1 ? "1 membro" : $"{counts.Count} membros")}"
                 : null;
         }
         catch (Exception)
@@ -133,7 +133,7 @@ public partial class RosterScheduleViewModel : BaseViewModel, IRecipient<SwapUpd
             var from = DateOnly.FromDateTime(FromDate);
             var to = DateOnly.FromDateTime(ToDate);
             var result = await _rosterService.PublishScheduleAsync(RosterId, from, to);
-            PublishResultMessage = $"{result.AssignmentsPublished} plantão(ões) publicado(s).";
+            PublishResultMessage = (result.AssignmentsPublished == 1 ? "1 plantão publicado." : $"{result.AssignmentsPublished} plantões publicados.");
             await LoadAsync();
         }
         catch (Exception)

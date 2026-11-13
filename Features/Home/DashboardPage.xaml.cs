@@ -20,6 +20,7 @@ public partial class DashboardPage : ContentPage
         {
             Window.Resumed += OnWindowResumed;
         }
+        _viewModel.StartListening();
         _viewModel.LoadCommand.Execute(null);
     }
 
@@ -30,6 +31,7 @@ public partial class DashboardPage : ContentPage
         {
             Window.Resumed -= OnWindowResumed;
         }
+        _viewModel.StopListening();
     }
 
     private void OnWindowResumed(object? sender, EventArgs e) => _viewModel.RefreshClockLabels();

@@ -33,9 +33,7 @@
          mode: brand on top, the "Operação" section, account + Sair at the bottom. -->
     <Shell.FlyoutHeader>
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="20,44,20,12" BackgroundColor="White">
-            <Border StrokeShape="RoundRectangle 9" Stroke="Transparent" BackgroundColor="{StaticResource BrandPrimary}" WidthRequest="34" HeightRequest="34" Padding="0">
-                <Label Text="S" FontSize="17" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
-            </Border>
+            <Image Source="servus_logo.png" WidthRequest="36" HeightRequest="36" VerticalOptions="Center" />
             <Label Grid.Column="1" Text="Servus" FontSize="19" FontAttributes="Bold" TextColor="{StaticResource Neutral900}" VerticalOptions="Center" />
         </Grid>
     </Shell.FlyoutHeader>

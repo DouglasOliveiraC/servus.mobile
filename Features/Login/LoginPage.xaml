@@ -17,22 +17,12 @@
 
             <!-- Brand lockup horizontal: monograma + wordmark na mesma linha -->
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,0,0,44">
-                <Border
+                <Image
                     Grid.Column="0"
+                    Source="servus_logo.png"
                     WidthRequest="52"
                     HeightRequest="52"
-                    StrokeShape="RoundRectangle 14"
-                    Stroke="Transparent"
-                    BackgroundColor="{StaticResource BrandPrimary}"
-                    VerticalOptions="Center">
-                    <Label
-                        Text="S"
-                        TextColor="White"
-                        FontSize="24"
-                        FontAttributes="Bold"
-                        HorizontalOptions="Center"
-                        VerticalOptions="Center" />
-                </Border>
+                    VerticalOptions="Center" />
                 <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
                     <Label Text="Servus" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Neutral900}" />
                     <Label Text="Gestão de escalas e plantões" FontSize="12.5" TextColor="{StaticResource Neutral600}" />

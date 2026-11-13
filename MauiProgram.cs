@@ -38,6 +38,7 @@ public static class MauiProgram
 	public static MauiApp CreateMauiApp()
 	{
 		RegisterSyncfusionLicense();
+		UsePortugueseCulture();
 
 		var builder = MauiApp.CreateBuilder();
 		builder
@@ -50,6 +51,7 @@ public static class MauiProgram
 			});
 
 		ConfigureBorderlessEntry();
+		ConfigureOutlinedPickers();
 		ConfigureTelemetry(builder);
 		builder.Services.AddSingleton<INavigationService, NavigationService>();
 
@@ -177,6 +179,40 @@ public static class MauiProgram
 #endif
 
 		return builder.Build();
+	}
+
+	// The whole UI is written in Portuguese, so dates must not follow the device language:
+	// on an English phone a StringFormat binding rendered "Friday, 13/11/2026" amid Portuguese text.
+	private static void UsePortugueseCulture()
+	{
+		var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+		System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+		System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+		System.Globalization.CultureInfo.CurrentCulture = culture;
+		System.Globalization.CultureInfo.CurrentUICulture = culture;
+	}
+
+	// Native pickers draw Android's bare underline, which clashed with the outlined
+	// SfTextInputLayout fields next to them; this gives them the same outlined box.
+	private static void ConfigureOutlinedPickers()
+	{
+#if ANDROID
+		Microsoft.Maui.Handlers.DatePickerHandler.Mapper.AppendToMapping("Outlined", (handler, _) => Outline(handler.PlatformView));
+		Microsoft.Maui.Handlers.TimePickerHandler.Mapper.AppendToMapping("Outlined", (handler, _) => Outline(handler.PlatformView));
+		Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("Outlined", (handler, _) => Outline(handler.PlatformView));
+
+		static void Outline(Android.Views.View view)
+		{
+			var density = view.Resources?.DisplayMetrics?.Density ?? 1f;
+			var box = new Android.Graphics.Drawables.GradientDrawable();
+			box.SetColor(Android.Graphics.Color.ParseColor("#FBFBFB"));
+			box.SetStroke((int)Math.Round(density), Android.Graphics.Color.ParseColor("#C3D0DD"));
+			box.SetCornerRadius(9 * density);
+			view.Background = box;
+			var horizontal = (int)(12 * density);
+			view.SetPadding(horizontal, view.PaddingTop, horizontal, view.PaddingBottom);
+		}
+#endif
 	}
 
 	private static void RegisterSyncfusionLicense()

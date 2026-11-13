@@ -10,6 +10,8 @@ public abstract partial class BaseViewModel : ObservableObject
     protected readonly INavigationService NavigationService;
     private readonly ITelemetryService _telemetry;
 
+    protected void TrackException(Exception exception) => _telemetry.TrackException(exception);
+
     protected BaseViewModel(INavigationService navigationService, ITelemetryService telemetry)
     {
         NavigationService = navigationService;

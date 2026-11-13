@@ -2,8 +2,11 @@ namespace Servus.Mobile.Controls;
 
 // Lives in the app-wide ContentPage ControlTemplate (App.xaml), next to the page's
 // ContentPresenter, so every screen gets it without touching the page itself.
-// Sits at the top-left. Hides while the page scrolls down and returns on scroll up
+// Sits at the top-left of the Home. Hides while the page scrolls down and returns on scroll up
 // (Material's hide-on-scroll), so it doesn't float over the content being read.
+// Pages under the Shell nav bar don't show it: there it needed a strip of its own below the
+// bar, which read as a second, mostly empty header. Those pages keep the back arrow (every menu
+// destination is one Back away from the Home) and the drawer's edge swipe.
 public partial class FloatingMenuButton : ContentView
 {
     private const double ScrollThreshold = 6;
@@ -12,11 +15,6 @@ public partial class FloatingMenuButton : ContentView
     // Pages without the Shell nav bar (the Home) start under the status bar and draw their own
     // header, which leaves this slot free; the button is aligned with that header row.
     private static readonly Thickness NoNavBarMargin = new(16, 43, 0, 0);
-
-    // Under a nav bar there is no free slot: the page content is pushed down by
-    // ContentInsetWithNavBar so the button gets its own strip instead of covering the first row.
-    private static readonly Thickness NavBarMargin = new(16, 10, 0, 0);
-    private const double ContentInsetWithNavBar = 64;
 
     private readonly Dictionary<ScrollView, double> _lastScrollY = [];
     private readonly List<Action> _unsubscribe = [];
@@ -46,12 +44,13 @@ public partial class FloatingMenuButton : ContentView
 
         if (Parent is not Layout host) return;
 
-        var hasNavBar = FindPage() is { } page && Shell.GetNavBarIsVisible(page);
-        Margin = hasNavBar ? NavBarMargin : NoNavBarMargin;
+        IsVisible = FindPage() is not { } page || !Shell.GetNavBarIsVisible(page);
+        if (!IsVisible) return;
+
+        Margin = NoNavBarMargin;
 
         foreach (var presenter in host.Children.OfType<ContentPresenter>())
         {
-            presenter.Margin = new Thickness(0, hasNavBar ? ContentInsetWithNavBar : 0, 0, 0);
 
             foreach (var element in Descendants(presenter))
             {

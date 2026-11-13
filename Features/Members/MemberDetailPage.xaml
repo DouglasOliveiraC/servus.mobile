@@ -87,6 +87,7 @@
                 </Border>
 
                 <!-- Dados pessoais -->
+                <Border StrokeShape="RoundRectangle 14" Stroke="Transparent" BackgroundColor="White" Padding="0">
                 <expander:SfExpander IsExpanded="True" BackgroundColor="White" HeaderBackground="White">
                     <expander:SfExpander.Header>
                         <Grid Padding="16,14" ColumnDefinitions="*">
@@ -114,6 +115,7 @@
                         </VerticalStackLayout>
                     </expander:SfExpander.Content>
                 </expander:SfExpander>
+                </Border>
 
                 <!-- Escalas -->
                 <Border Style="{StaticResource SectionCard}">
@@ -255,6 +257,7 @@
                 </Border>
 
                 <!-- Ausências -->
+                <Border StrokeShape="RoundRectangle 14" Stroke="Transparent" BackgroundColor="White" Padding="0">
                 <expander:SfExpander BackgroundColor="White" HeaderBackground="White">
                     <expander:SfExpander.Header>
                         <Grid Padding="16,14" ColumnDefinitions="*">
@@ -327,9 +330,11 @@
                         </VerticalStackLayout>
                     </expander:SfExpander.Content>
                 </expander:SfExpander>
+                </Border>
 
                 <!-- Código de vinculação -->
-                <expander:SfExpander BackgroundColor="White" HeaderBackground="White" IsVisible="{Binding CanShareClaimCode}">
+                <Border StrokeShape="RoundRectangle 14" Stroke="Transparent" BackgroundColor="White" Padding="0" IsVisible="{Binding CanShareClaimCode}">
+                <expander:SfExpander BackgroundColor="White" HeaderBackground="White">
                     <expander:SfExpander.Header>
                         <Grid Padding="16,14" ColumnDefinitions="*">
                             <VerticalStackLayout Spacing="1">
@@ -374,6 +379,7 @@
                         </VerticalStackLayout>
                     </expander:SfExpander.Content>
                 </expander:SfExpander>
+                </Border>
 
                 <!-- Zona de risco -->
                 <Border StrokeShape="RoundRectangle 14" Stroke="{StaticResource DangerBorder}" BackgroundColor="{StaticResource DangerSurface}" Padding="16">

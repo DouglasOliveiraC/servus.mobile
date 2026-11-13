@@ -169,7 +169,7 @@ public partial class MemberDetailViewModel : BaseViewModel
         var organizationCount = memberships.Select(m => m.OrganizationId).Distinct().Count();
         MembershipsSummary = memberships.Count == 0
             ? "Este membro ainda não está em nenhuma escala."
-            : $"{memberships.Count} escala(s) em {organizationCount} organização(ões).";
+            : $"{(memberships.Count == 1 ? "1 escala" : $"{memberships.Count} escalas")} em {(organizationCount == 1 ? "1 organização" : $"{organizationCount} organizações")}";
     }
 
     private async Task LoadUnavailabilitiesAsync()
