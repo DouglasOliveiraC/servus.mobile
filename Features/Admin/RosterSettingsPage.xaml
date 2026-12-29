@@ -42,7 +42,7 @@
                                 <Entry Text="{Binding MinDaysAfterReturnBeforeEligible}" Keyboard="Numeric" />
                             </sf:SfTextInputLayout>
                             <Label
-                                Text="Quantos dias após o fim do período fora o membro fica de fora da escala antes de voltar a ser elegível. Se a vez dele já tiver passado nesse meio tempo, ele é priorizado assim que esse respiro terminar."
+                                Text="Quantos dias após o fim do período fora o membro fica de fora da escala antes de voltar a ser elegível. As vezes que passarem nesse meio tempo não são cobradas depois."
                                 FontSize="11"
                                 TextColor="{StaticResource Neutral600}" />
                             <sf:SfTextInputLayout Hint="Dias de antecedência antes de uma ausência">
@@ -52,10 +52,12 @@
                                 Text="Quantos dias antes do início de uma ausência o membro já deixa de ser escalado."
                                 FontSize="11"
                                 TextColor="{StaticResource Neutral600}" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0" Text="Requer aprovação do admin" FontSize="13.5" TextColor="{StaticResource Neutral900}" VerticalOptions="Center" />
-                                <Switch Grid.Column="1" IsToggled="{Binding RequiresAdminApproval}" />
-                            </Grid>
+                            <Label Text="Trocas entre membros" FontSize="13.5" TextColor="{StaticResource Neutral900}" />
+                            <Picker ItemsSource="{Binding SwapApprovalOptions}" SelectedIndex="{Binding SwapApprovalIndex}" />
+                            <Label
+                                Text="Abaixo dos mínimos é a troca que fere o descanso mínimo ou uma ausência. Permitindo direto, ela só gera um aviso."
+                                FontSize="11"
+                                TextColor="{StaticResource Neutral600}" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>

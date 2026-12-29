@@ -56,10 +56,10 @@ public class SwapCauseLabelConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-public class IsPendingConverter : IValueConverter
+public class IsCancellableConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is SwapRequestStatusDto status && status == SwapRequestStatusDto.Pending;
+        => value is SwapRequestStatusDto.Pending or SwapRequestStatusDto.AwaitingAdminApproval;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

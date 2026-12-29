@@ -35,7 +35,7 @@ public partial class AppMenuViewModel : ObservableObject
     {
         _authService = authService;
         _navigationService = navigationService;
-        BuildItems(isAdmin: false, isDemo: false);
+        BuildItems(isDemo: false);
     }
 
     [ObservableProperty]
@@ -46,12 +46,12 @@ public partial class AppMenuViewModel : ObservableObject
 
     public ObservableCollection<AppMenuItem> Items { get; } = [];
 
-    public void SetUser(string? email, string initial, bool isAdmin, bool isDemo)
+    public void SetUser(string? email, string initial, bool isDemo)
     {
         // A demo account's address is a generated placeholder nobody should read as theirs.
         UserEmail = isDemo ? "Conta de demonstração" : email;
         UserInitial = initial;
-        BuildItems(isAdmin, isDemo);
+        BuildItems(isDemo);
     }
 
     // The deepest top-level destination in the stack is the active one, so MemberDetailPage
@@ -67,16 +67,13 @@ public partial class AppMenuViewModel : ObservableObject
         }
     }
 
-    private void BuildItems(bool isAdmin, bool isDemo)
+    private void BuildItems(bool isDemo)
     {
         Items.Clear();
         Items.Add(new AppMenuItem("Início", "Visão geral", HomeIcons.LayoutGrid, Routes.Dashboard));
-        if (isAdmin)
-        {
-            Items.Add(new AppMenuItem("Minhas organizações", "Escalas, filas, turnos e publicação", HomeIcons.Building, Routes.OrganizationList));
-            Items.Add(new AppMenuItem("Membros", "Cadastro e vínculo às filas", HomeIcons.Users, Routes.Members));
-        }
-
+        // No organization/roster/member setup here, even for admins: the app is for following
+        // the schedule and answering what needs an answer; configuration lives on the web.
+        Items.Add(new AppMenuItem("Escalas", "Quadro de plantões", HomeIcons.CalendarDays, Routes.MyRosters));
         Items.Add(new AppMenuItem("Trocas de plantão", "Pedidos enviados e recebidos", HomeIcons.Repeat, Routes.SwapRequests));
         Items.Add(new AppMenuItem("Minhas ausências", "Quando não posso ser escalado", HomeIcons.CalendarOff, Routes.Unavailability));
         // Invite codes are closed to demo accounts in both directions (the API answers 403):

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Servus.Mobile.Common;
 using Servus.Mobile.Services.Navigation;
 using Servus.Mobile.Services.Rosters;
+using Servus.Mobile.Services.SwapRequests;
 using Servus.Mobile.Services.Telemetry;
 using MemberDto = Servus.Mobile.Services.Members.MemberDto;
 
@@ -213,13 +214,14 @@ public partial class DayScheduleEditViewModel : BaseViewModel
         try
         {
             var result = await _rosterService.SwapDutyAssignmentAsync(row.Assignment.DutyAssignmentId, newMember.Id);
-            SwapWarningMessage = result.MinIntervalWarning ? result.MinIntervalWarningMessage : null;
+            SwapWarningMessage = SwapMessages.DescribeWarnings(result.Warnings, SwapMessages.Names((newMember.Id, newMember.Name)));
             CloseActiveForm();
             await LoadAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível trocar o membro escalado.", "OK");
+            TrackException(ex);
+            await Shell.Current.DisplayAlertAsync("Erro", SwapMessages.Translate(ex, "Não foi possível trocar o membro escalado."), "OK");
         }
         finally
         {
@@ -239,9 +241,10 @@ public partial class DayScheduleEditViewModel : BaseViewModel
             CloseActiveForm();
             await LoadAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível mover para este turno — pode estar sem vaga.", "OK");
+            TrackException(ex);
+            await Shell.Current.DisplayAlertAsync("Erro", SwapMessages.Translate(ex, "Não foi possível mover para este turno — pode estar sem vaga."), "OK");
         }
         finally
         {

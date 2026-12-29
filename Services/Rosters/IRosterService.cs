@@ -10,7 +10,7 @@ public interface IRosterService
     Task<Guid> CreateRosterAsync(Guid organizationId, string name, int minIntervalDays, bool requiresAdminApproval, bool creatorIsMember, int minDaysAfterReturnBeforeEligible, int minDaysBeforeLeaveBlocked, bool fillShiftsEarliestFirst, TimeOnly serviceDayStartTime, QueueDirection workdayQueueDirection, QueueDirection weekendQueueDirection, IReadOnlyList<ServiceShiftInputDto>? serviceShifts, CancellationToken cancellationToken = default);
 
     /// <summary>Null serviceShifts leaves the existing shift set untouched.</summary>
-    Task UpdateRosterAsync(Guid id, string name, int minIntervalDays, bool requiresAdminApproval, int minDaysAfterReturnBeforeEligible, int minDaysBeforeLeaveBlocked, bool fillShiftsEarliestFirst, TimeOnly serviceDayStartTime, QueueDirection workdayQueueDirection, QueueDirection weekendQueueDirection, IReadOnlyList<ServiceShiftInputDto>? serviceShifts, CancellationToken cancellationToken = default);
+    Task UpdateRosterAsync(Guid id, string name, int minIntervalDays, SwapApproval swapApproval, int minDaysAfterReturnBeforeEligible, int minDaysBeforeLeaveBlocked, bool fillShiftsEarliestFirst, TimeOnly serviceDayStartTime, QueueDirection workdayQueueDirection, QueueDirection weekendQueueDirection, IReadOnlyList<ServiceShiftInputDto>? serviceShifts, CancellationToken cancellationToken = default);
 
     Task DeleteRosterAsync(Guid id, CancellationToken cancellationToken = default);
 
@@ -41,7 +41,7 @@ public interface IRosterService
     Task<Guid> CreateMemberInRosterAsync(Guid rosterId, string name, string? email, string? phone, int rank, CancellationToken cancellationToken = default);
 
     Task RemoveRosterMemberAsync(Guid rosterMemberId, CancellationToken cancellationToken = default);
-    Task DismissReturnPriorityAsync(Guid rosterMemberId, QueueType queueType, string? note, CancellationToken cancellationToken = default);
+    Task DismissReturnPriorityAsync(Guid rosterMemberId, QueueType queueType, string? note, DateOnly? grantedOn, CancellationToken cancellationToken = default);
 
     Task ReorderRosterMemberAsync(Guid rosterMemberId, int newRank, CancellationToken cancellationToken = default);
 
@@ -59,6 +59,9 @@ public interface IRosterService
     Task RevokeRosterAccessAsync(Guid accessId, CancellationToken cancellationToken = default);
 
     Task<SwapDutyAssignmentResultDto> SwapDutyAssignmentAsync(Guid dutyAssignmentId, Guid newMemberId, CancellationToken cancellationToken = default);
+
+    /// <summary>Swaps two duties in one operation, so a refusal never leaves the roster half-changed.</summary>
+    Task<ExchangeDutyAssignmentsResultDto> ExchangeDutyAssignmentsAsync(Guid dutyAssignmentId, Guid otherDutyAssignmentId, CancellationToken cancellationToken = default);
 
     Task MoveDutyAssignmentToShiftAsync(Guid dutyAssignmentId, Guid newServiceShiftId, CancellationToken cancellationToken = default);
 

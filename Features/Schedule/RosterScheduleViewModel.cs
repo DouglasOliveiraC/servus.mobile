@@ -19,6 +19,7 @@ public partial class RosterScheduleViewModel : BaseViewModel, IRecipient<SwapUpd
 
     private Guid? _myMemberId;
     private ScheduleAssignmentDto? _selectedMine;
+    private ScheduleAssignmentDto? _selectedFirst;
 
     public RosterScheduleViewModel(
         IRosterService rosterService,
@@ -143,9 +144,100 @@ public partial class RosterScheduleViewModel : BaseViewModel, IRecipient<SwapUpd
         }
     }
 
+    // Someone who manages the roster moves people directly; everyone else can only propose a
+    // swap of one of their own shifts, which the other member (and then an admin) answers.
     [RelayCommand]
-    private async Task SelectAssignmentAsync(ScheduleAssignmentDto assignment)
+    private Task SelectAssignmentAsync(ScheduleAssignmentDto assignment) =>
+        CanManage ? SelectForExchangeAsync(assignment) : SelectForSwapRequestAsync(assignment);
+
+    private async Task SelectForExchangeAsync(ScheduleAssignmentDto assignment)
     {
+        if (_selectedFirst is null)
+        {
+            _selectedFirst = assignment;
+            SelectedAssignmentId = assignment.DutyAssignmentId;
+            SelectionHint = $"{assignment.MemberName} selecionado. Toque em “Trocar” no outro plantão para trocar os dois de lugar.";
+            return;
+        }
+
+        var first = _selectedFirst;
+        if (first.DutyAssignmentId == assignment.DutyAssignmentId)
+        {
+            ClearExchangeSelection();
+            SelectionHint = null;
+            return;
+        }
+
+        if (first.MemberId == assignment.MemberId)
+        {
+            SelectionHint = "Os dois plantões são da mesma pessoa. Escolha o plantão de outro membro.";
+            return;
+        }
+
+        var firstDate = DateOf(first);
+        var secondDate = DateOf(assignment);
+        if (firstDate is null || secondDate is null)
+        {
+            ClearExchangeSelection();
+            SelectionHint = null;
+            return;
+        }
+
+        // Same day means changing shifts, not people: the day editor on the Home does that.
+        if (firstDate == secondDate)
+        {
+            SelectionHint = "Os dois plantões são do mesmo dia. Para mudar alguém de turno, edite o dia pela tela inicial.";
+            return;
+        }
+
+        var confirmed = await Shell.Current.DisplayAlertAsync(
+            "Trocar plantões",
+            $"{first.MemberName} sai de {firstDate:dd/MM} e assume {secondDate:dd/MM}; {assignment.MemberName} sai de {secondDate:dd/MM} e assume {firstDate:dd/MM}.",
+            "Trocar",
+            "Cancelar");
+        if (!confirmed) return;
+
+        try
+        {
+            var result = await _rosterService.ExchangeDutyAssignmentsAsync(first.DutyAssignmentId, assignment.DutyAssignmentId);
+
+            ClearExchangeSelection();
+            var warning = SwapMessages.DescribeWarnings(
+                result.Warnings,
+                SwapMessages.Names((first.MemberId, first.MemberName), (assignment.MemberId, assignment.MemberName)));
+            SelectionHint = warning is null ? "Plantões trocados." : $"Plantões trocados. Atenção:\n{warning}";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            TrackException(ex);
+            ClearExchangeSelection();
+            SelectionHint = null;
+            await Shell.Current.DisplayAlertAsync(
+                "Erro",
+                SwapMessages.Translate(ex, "Não foi possível trocar os plantões. Dias já travados ou fechados não podem ser alterados."),
+                "OK");
+            await LoadAsync();
+        }
+    }
+
+    private void ClearExchangeSelection()
+    {
+        _selectedFirst = null;
+        SelectedAssignmentId = Guid.Empty;
+    }
+
+    private DateOnly? DateOf(ScheduleAssignmentDto assignment) =>
+        Days.FirstOrDefault(d => d.Assignments.Any(a => a.DutyAssignmentId == assignment.DutyAssignmentId))?.Date;
+
+    private async Task SelectForSwapRequestAsync(ScheduleAssignmentDto assignment)
+    {
+        if (assignment.Status != DutyAssignmentStatus.Published)
+        {
+            SelectionHint = "Só é possível trocar plantões já publicados. Este ainda é um rascunho.";
+            return;
+        }
+
         if (_myMemberId is not null && assignment.MemberId == _myMemberId)
         {
             _selectedMine = assignment;
@@ -169,12 +261,14 @@ public partial class RosterScheduleViewModel : BaseViewModel, IRecipient<SwapUpd
             _selectedMine = null;
             SelectedAssignmentId = Guid.Empty;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível solicitar a troca.", "OK");
+            TrackException(ex);
+            await Shell.Current.DisplayAlertAsync("Erro", SwapMessages.Translate(ex, "Não foi possível solicitar a troca."), "OK");
             _selectedMine = null;
             SelectedAssignmentId = Guid.Empty;
             SelectionHint = null;
+            await LoadAsync();
         }
     }
 }

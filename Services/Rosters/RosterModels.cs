@@ -16,7 +16,17 @@ public record RosterDto(
     QueueDirection WeekendQueueDirection,
     IReadOnlyList<ServiceShiftDto> ServiceShifts,
     DateTime CreatedAt,
-    bool CanManage);
+    bool CanManage,
+    // Null: an API older than this field, which only knows RequiresAdminApproval.
+    SwapApproval? SwapApproval = null);
+
+// Must keep Servus.Domain.Enums.SwapApproval's order: the API sends the numeric value.
+public enum SwapApproval
+{
+    Never,
+    BelowMinimum,
+    Always
+}
 
 public enum QueueDirection
 {
@@ -91,14 +101,20 @@ public record RosterMemberProfileDto(
     IReadOnlyList<RosterMemberSwapDto> SwapHistory,
     IReadOnlyList<RosterMemberUnavailabilityDto> Unavailabilities,
     // Nullable: a API anterior a esta versão não manda o campo.
-    IReadOnlyList<RosterMemberReturnPriorityDto>? PendingReturnPriorities = null);
+    IReadOnlyList<RosterMemberReturnPriorityDto>? PendingReturnPriorities = null,
+    IReadOnlyList<RosterMemberScheduledRepaymentDto>? ScheduledRepayments = null);
+
+public record RosterMemberScheduledRepaymentDto(QueueType QueueType, DateOnly? GrantedOn, DateOnly RepaidOn);
 
 /// <summary>GrantedOn nulo: concedida antes de a API registrar a data; apagar a escala não a remove.</summary>
 public record RosterMemberReturnPriorityDto(
     QueueType QueueType,
-    DateOnly UnavailabilityEndDate,
+    // Absent when the turn was lost to rest or another duty rather than an absence; Reason explains it.
+    DateOnly? UnavailabilityEndDate,
     DateOnly? GrantedOn,
-    string? Reason);
+    string? Reason,
+    // Null: an API older than this field.
+    bool? IsForecast = null);
 
 /// <summary>
 /// Completed é o que já passou E está publicado. Draft fica à parte porque um rascunho
@@ -150,7 +166,10 @@ public record RosterMemberUnavailabilityDto(
 
 public record RosterAccessDto(Guid Id, Guid RosterId, Guid MemberId, bool IsFullAdmin, DateTime CreatedAt);
 
-public record SwapDutyAssignmentResultDto(Guid DutyAssignmentId, Guid RosterId, Guid MemberId, DateOnly Date, bool MinIntervalWarning, string? MinIntervalWarningMessage);
+// Warnings is null when the API predates the warnings contract.
+public record SwapDutyAssignmentResultDto(Guid DutyAssignmentId, Guid RosterId, Guid MemberId, DateOnly Date, IReadOnlyList<SwapRequests.DutyWarningDto>? Warnings = null);
+
+public record ExchangeDutyAssignmentsResultDto(Guid RosterId, IReadOnlyList<SwapRequests.DutyWarningDto>? Warnings = null);
 
 public record ImportRosterMemberEntryDto(string Name, string? Email, string? Phone);
 

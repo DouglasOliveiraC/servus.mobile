@@ -34,8 +34,12 @@ public partial class RosterSettingsViewModel : BaseViewModel
     [ObservableProperty]
     public partial string MinIntervalDays { get; set; } = "0";
 
+    // In SwapApproval's order: the index is the value.
+    public IReadOnlyList<string> SwapApprovalOptions { get; } =
+        ["Permitir direto", "Aprovar só abaixo dos mínimos", "Sempre exigir aprovação"];
+
     [ObservableProperty]
-    public partial bool RequiresAdminApproval { get; set; }
+    public partial int SwapApprovalIndex { get; set; }
 
     [ObservableProperty]
     public partial string MinDaysAfterReturnBeforeEligible { get; set; } = "0";
@@ -78,7 +82,7 @@ public partial class RosterSettingsViewModel : BaseViewModel
             MinIntervalDays = roster.MinIntervalDays.ToString();
             WorkdayShiftSize = roster.WorkdayShiftSize;
             RestDayShiftSize = roster.RestDayShiftSize;
-            RequiresAdminApproval = roster.RequiresAdminApproval;
+            SwapApprovalIndex = (int)(roster.SwapApproval ?? (roster.RequiresAdminApproval ? SwapApproval.Always : SwapApproval.Never));
             MinDaysAfterReturnBeforeEligible = roster.MinDaysAfterReturnBeforeEligible.ToString();
             MinDaysBeforeLeaveBlocked = roster.MinDaysBeforeLeaveBlocked.ToString();
             FillShiftsEarliestFirst = roster.FillShiftsEarliestFirst;
@@ -130,7 +134,7 @@ public partial class RosterSettingsViewModel : BaseViewModel
 
         try
         {
-            await _rosterService.UpdateRosterAsync(RosterId, Name.Trim(), minInterval, RequiresAdminApproval, minDaysAfterReturn, minDaysBeforeLeave, FillShiftsEarliestFirst, serviceDayStartTime, _workdayQueueDirection, _weekendQueueDirection, shifts);
+            await _rosterService.UpdateRosterAsync(RosterId, Name.Trim(), minInterval, (SwapApproval)Math.Max(0, SwapApprovalIndex), minDaysAfterReturn, minDaysBeforeLeave, FillShiftsEarliestFirst, serviceDayStartTime, _workdayQueueDirection, _weekendQueueDirection, shifts);
             await LoadAsync();
             await Shell.Current.DisplayAlertAsync("Configurações", "Alterações salvas.", "OK");
         }

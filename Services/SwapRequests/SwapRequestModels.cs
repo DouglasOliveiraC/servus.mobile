@@ -27,8 +27,11 @@ public record SwapRequestDto(
     string? RequestingMemberName = null,
     string? TargetMemberName = null,
     SwapDutySummaryDto? RequestingDuty = null,
-    SwapDutySummaryDto? TargetDuty = null)
+    SwapDutySummaryDto? TargetDuty = null,
+    IReadOnlyList<DutyWarningDto>? Warnings = null)
 {
+    public string? WarningText => SwapMessages.DescribeWarnings(Warnings, MemberNames);
+
     public string RequestingDutyText => $"Plantão de {RequestingMemberName ?? "quem pediu"}: {Describe(RequestingDuty)}";
 
     public string TargetDutyText => $"Plantão de {TargetMemberName ?? "quem recebeu"}: {Describe(TargetDuty)}";
@@ -43,6 +46,12 @@ public record SwapRequestDto(
     // Filled by the client, not the API: true for the items that came from the
     // awaiting-approval list, which only holds swaps the user is allowed to approve.
     public bool CanApprove { get; init; }
+
+    // Also client-side: the requester may cancel even when the card sits in the approval section.
+    public bool IsMine { get; init; }
+
+    public Dictionary<Guid, string> MemberNames => SwapMessages.Names(
+        (RequestingMemberId, RequestingMemberName), (TargetMemberId, TargetMemberName));
 }
 
 public record SwapDutySummaryDto(DateOnly Date, TimeOnly ShiftStartTime, TimeOnly ShiftEndTime);

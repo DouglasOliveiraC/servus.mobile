@@ -15,6 +15,7 @@ public static class Routes
     public const string SwapHistory = nameof(Features.Swaps.SwapHistoryPage);
     public const string Unavailability = nameof(Features.Unavailability.UnavailabilityPage);
     public const string RosterSchedule = nameof(Features.Schedule.RosterSchedulePage);
+    public const string MyRosters = nameof(Features.Schedule.MyRostersPage);
     public const string JoinOrganization = nameof(Features.JoinOrganization.JoinOrganizationPage);
     public const string CalendarOverrides = nameof(Features.CalendarOverrides.CalendarOverridesPage);
     public const string Profile = nameof(Features.Profile.ProfilePage);

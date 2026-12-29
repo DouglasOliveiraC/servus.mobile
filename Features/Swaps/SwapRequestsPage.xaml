@@ -14,7 +14,7 @@
     <ContentPage.Resources>
         <ResourceDictionary>
             <local:StatusBadgeColorConverter x:Key="StatusBadgeColorConverter" />
-            <local:IsPendingConverter x:Key="IsPendingConverter" />
+            <local:IsCancellableConverter x:Key="IsCancellableConverter" />
             <local:SwapStatusLabelConverter x:Key="SwapStatusLabelConverter" />
         </ResourceDictionary>
     </ContentPage.Resources>
@@ -53,6 +53,7 @@
                                             <Label Text="{Binding Summary}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Neutral900}" />
                                             <Label Text="{Binding RequestingDutyText}" FontSize="12.5" TextColor="{StaticResource Neutral600}" />
                                             <Label Text="{Binding TargetDutyText}" FontSize="12.5" TextColor="{StaticResource Neutral600}" />
+                                            <Label Text="{Binding WarningText}" IsVisible="{Binding WarningText, Converter={StaticResource StringNotEmptyConverter}}" FontSize="12" TextColor="{StaticResource Warning}" />
                                         </VerticalStackLayout>
                                         <Label FontSize="12" TextColor="{StaticResource Neutral600}">
                                             <Label.FormattedText>
@@ -62,13 +63,34 @@
                                                 </FormattedString>
                                             </Label.FormattedText>
                                         </Label>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                            <buttons:SfButton
+                                                Grid.Column="0"
+                                                Text="Recusar"
+                                                Background="{StaticResource Neutral100}"
+                                                TextColor="{StaticResource Danger}"
+                                                CornerRadius="8"
+                                                HeightRequest="40"
+                                                Command="{Binding AdminRejectCommand, Source={RelativeSource AncestorType={x:Type local:SwapRequestsViewModel}}}"
+                                                CommandParameter="{Binding .}" />
+                                            <buttons:SfButton
+                                                Grid.Column="1"
+                                                Text="Aprovar"
+                                                Background="{StaticResource BrandPrimary}"
+                                                TextColor="White"
+                                                CornerRadius="8"
+                                                HeightRequest="40"
+                                                Command="{Binding ApproveCommand, Source={RelativeSource AncestorType={x:Type local:SwapRequestsViewModel}}}"
+                                                CommandParameter="{Binding .}" />
+                                        </Grid>
                                         <buttons:SfButton
-                                            Text="Aprovar"
-                                            Background="{StaticResource BrandPrimary}"
-                                            TextColor="White"
+                                            Text="Cancelar solicitação"
+                                            IsVisible="{Binding IsMine}"
+                                            Background="{StaticResource Neutral100}"
+                                            TextColor="{StaticResource Danger}"
                                             CornerRadius="8"
                                             HeightRequest="40"
-                                            Command="{Binding ApproveCommand, Source={RelativeSource AncestorType={x:Type local:SwapRequestsViewModel}}}"
+                                            Command="{Binding CancelCommand, Source={RelativeSource AncestorType={x:Type local:SwapRequestsViewModel}}}"
                                             CommandParameter="{Binding .}" />
                                     </VerticalStackLayout>
                                 </Border>
@@ -107,6 +129,7 @@
                                             <Label Text="{Binding Summary}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Neutral900}" />
                                             <Label Text="{Binding RequestingDutyText}" FontSize="12.5" TextColor="{StaticResource Neutral600}" />
                                             <Label Text="{Binding TargetDutyText}" FontSize="12.5" TextColor="{StaticResource Neutral600}" />
+                                            <Label Text="{Binding WarningText}" IsVisible="{Binding WarningText, Converter={StaticResource StringNotEmptyConverter}}" FontSize="12" TextColor="{StaticResource Warning}" />
                                         </VerticalStackLayout>
                                         <Label FontSize="12" TextColor="{StaticResource Neutral600}">
                                             <Label.FormattedText>
@@ -173,10 +196,11 @@
                                             <Label Text="{Binding Summary}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Neutral900}" />
                                             <Label Text="{Binding RequestingDutyText}" FontSize="12.5" TextColor="{StaticResource Neutral600}" />
                                             <Label Text="{Binding TargetDutyText}" FontSize="12.5" TextColor="{StaticResource Neutral600}" />
+                                            <Label Text="{Binding WarningText}" IsVisible="{Binding WarningText, Converter={StaticResource StringNotEmptyConverter}}" FontSize="12" TextColor="{StaticResource Warning}" />
                                         </VerticalStackLayout>
                                         <buttons:SfButton
                                             Text="Cancelar solicitação"
-                                            IsVisible="{Binding Status, Converter={StaticResource IsPendingConverter}}"
+                                            IsVisible="{Binding Status, Converter={StaticResource IsCancellableConverter}}"
                                             Background="{StaticResource Neutral100}"
                                             TextColor="{StaticResource Danger}"
                                             CornerRadius="8"

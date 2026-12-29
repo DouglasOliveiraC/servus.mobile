@@ -38,6 +38,7 @@ public partial class AppShell : Shell
 		Routing.RegisterRoute(nameof(SwapHistoryPage), typeof(SwapHistoryPage));
 		Routing.RegisterRoute(nameof(UnavailabilityPage), typeof(UnavailabilityPage));
 		Routing.RegisterRoute(nameof(RosterSchedulePage), typeof(RosterSchedulePage));
+		Routing.RegisterRoute(nameof(MyRostersPage), typeof(MyRostersPage));
 		Routing.RegisterRoute(nameof(JoinOrganizationPage), typeof(JoinOrganizationPage));
 		Routing.RegisterRoute(nameof(CalendarOverridesPage), typeof(CalendarOverridesPage));
 		Routing.RegisterRoute(nameof(ProfilePage), typeof(ProfilePage));

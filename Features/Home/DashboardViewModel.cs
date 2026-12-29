@@ -444,7 +444,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<SwapUpdatedM
                 BuildSwapTrend(swapEntries, today);
             }
 
-            _appMenu.SetUser(UserEmail, UserInitial, IsAdminOfAnyOrganization, isDemo);
+            _appMenu.SetUser(UserEmail, UserInitial, isDemo);
             HasLoaded = true;
         }
         catch (Exception ex)

@@ -61,7 +61,7 @@
                             <Entry Text="{Binding NewMinDaysAfterReturnBeforeEligible}" Keyboard="Numeric" />
                         </sf:SfTextInputLayout>
                         <Label
-                            Text="Quantos dias após o fim do período fora o membro fica de fora da escala antes de voltar a ser elegível. Se a vez dele já tiver passado nesse meio tempo, ele é priorizado assim que esse respiro terminar."
+                            Text="Quantos dias após o fim do período fora o membro fica de fora da escala antes de voltar a ser elegível. As vezes que passarem nesse meio tempo não são cobradas depois."
                             FontSize="11"
                             TextColor="{StaticResource Neutral600}" />
                         <sf:SfTextInputLayout Hint="Dias de antecedência antes de uma ausência">

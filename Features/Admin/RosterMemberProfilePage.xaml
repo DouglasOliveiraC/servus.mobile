@@ -63,7 +63,7 @@
                     BackgroundColor="{StaticResource WarningSurface}"
                     Padding="14">
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Prioridade de retorno pendente" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Warning}" />
+                        <Label Text="Prioridade de retorno" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Warning}" />
                         <Label
                             Text="{Binding ReturnPriorityReason}"
                             IsVisible="{Binding ShowReturnPriorityReasonText}"
@@ -83,6 +83,7 @@
                                         <Button
                                             Grid.Column="1"
                                             Text="Dispensar"
+                                            IsVisible="{Binding CanDismiss}"
                                             FontSize="12"
                                             Padding="12,4"
                                             HeightRequest="34"

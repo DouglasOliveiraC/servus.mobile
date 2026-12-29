@@ -94,43 +94,6 @@
                     Color="{StaticResource BrandPrimary}"
                     Margin="0,8,0,0" />
 
-                <Grid ColumnDefinitions="*,Auto,*" Margin="0,16,0,0" VerticalOptions="Center">
-                    <BoxView Grid.Column="0" HeightRequest="1" Color="{StaticResource Neutral200}" VerticalOptions="Center" />
-                    <Label Grid.Column="1" Text="ou" TextColor="{StaticResource Neutral500}" FontSize="12" Margin="10,0" />
-                    <BoxView Grid.Column="2" HeightRequest="1" Color="{StaticResource Neutral200}" VerticalOptions="Center" />
-                </Grid>
-
-                <buttons:SfButton
-                    Text="Entrar com Google"
-                    ImageSource="google_icon.svg"
-                    Background="{StaticResource Neutral100}"
-                    TextColor="{StaticResource Neutral900}"
-                    StrokeThickness="0"
-                    CornerRadius="9"
-                    HeightRequest="48"
-                    FontAttributes="None"
-                    Command="{Binding ContinueWithGoogleCommand}"
-                    Margin="0,14,0,0" />
-
-                <buttons:SfButton
-                    Text="Testar sem cadastro"
-                    Background="White"
-                    TextColor="{StaticResource BrandPrimary}"
-                    Stroke="{StaticResource BrandPrimary}"
-                    StrokeThickness="1"
-                    CornerRadius="9"
-                    HeightRequest="48"
-                    FontAttributes="Bold"
-                    Command="{Binding TryDemoCommand}"
-                    Margin="0,14,0,0" />
-
-                <Label
-                    Text="Sem e-mail: abre uma conta de exemplo com dados prontos, apagada em 24 h."
-                    FontSize="12"
-                    TextColor="{StaticResource Neutral600}"
-                    HorizontalTextAlignment="Center"
-                    Margin="0,6,0,0" />
-
                 <Label
                     FontSize="13"
                     HorizontalOptions="Center"

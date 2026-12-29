@@ -56,18 +56,18 @@ public partial class SwapRequestsViewModel : BaseViewModel, IRecipient<SwapUpdat
         HasError = false;
         try
         {
-            // Loaded first and independently of the member: approving is an admin right, and the
-            // swaps it covers are usually between two other people.
+            // Approving is an admin right and the swaps it covers are usually between two other
+            // people, so the member being absent (null) must not hide this list.
             var awaitingApproval = await _swapRequestService.GetAwaitingMyApprovalAsync();
             var approvalIds = awaitingApproval.Select(r => r.Id).ToHashSet();
+            var myMemberId = await _rosterService.GetMyMemberIdAsync();
 
             AwaitingMyApproval.Clear();
             foreach (var request in awaitingApproval)
             {
-                AwaitingMyApproval.Add(request with { CanApprove = true });
+                AwaitingMyApproval.Add(request with { CanApprove = true, IsMine = request.RequestingMemberId == myMemberId });
             }
 
-            var myMemberId = await _rosterService.GetMyMemberIdAsync();
             AwaitingMyResponse.Clear();
             RequestedByMe.Clear();
             if (myMemberId is null)
@@ -106,12 +106,13 @@ public partial class SwapRequestsViewModel : BaseViewModel, IRecipient<SwapUpdat
     {
         try
         {
-            await _swapRequestService.RespondAsync(request.Id, _myMemberId, accept: true);
+            var result = await _swapRequestService.RespondAsync(request.Id, _myMemberId, accept: true);
             await LoadAsync();
+            await ShowWarningsAsync("Troca aceita", result?.Warnings, request);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível aceitar a troca.", "OK");
+            await FailAsync(ex, "Não foi possível aceitar a troca.");
         }
     }
 
@@ -123,9 +124,27 @@ public partial class SwapRequestsViewModel : BaseViewModel, IRecipient<SwapUpdat
             await _swapRequestService.RespondAsync(request.Id, _myMemberId, accept: false);
             await LoadAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível recusar a troca.", "OK");
+            await FailAsync(ex, "Não foi possível recusar a troca.");
+        }
+    }
+
+    // The admin's refusal of a swap already accepted by the target; RejectAsync above is the target's own.
+    [RelayCommand]
+    private async Task AdminRejectAsync(SwapRequestDto request)
+    {
+        var confirmed = await Shell.Current.DisplayAlertAsync("Recusar troca", "Recusar esta troca de plantão?", "Recusar", "Voltar");
+        if (!confirmed) return;
+
+        try
+        {
+            await _swapRequestService.RejectAsync(request.Id);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await FailAsync(ex, "Não foi possível recusar a troca.");
         }
     }
 
@@ -140,9 +159,9 @@ public partial class SwapRequestsViewModel : BaseViewModel, IRecipient<SwapUpdat
             await _swapRequestService.CancelAsync(request.Id, _myMemberId);
             await LoadAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Não foi possível cancelar a troca.", "OK");
+            await FailAsync(ex, "Não foi possível cancelar a troca.");
         }
     }
 
@@ -151,12 +170,30 @@ public partial class SwapRequestsViewModel : BaseViewModel, IRecipient<SwapUpdat
     {
         try
         {
-            await _swapRequestService.ApproveAsync(request.Id);
+            var result = await _swapRequestService.ApproveAsync(request.Id);
             await LoadAsync();
+            await ShowWarningsAsync("Troca aprovada", result?.Warnings, request);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Erro", "Você não tem permissão para aprovar esta troca ou ela não pode mais ser aprovada.", "OK");
+            await FailAsync(ex, "Você não tem permissão para aprovar esta troca ou ela não pode mais ser aprovada.");
         }
+    }
+
+    private static async Task ShowWarningsAsync(string title, IReadOnlyList<DutyWarningDto>? warnings, SwapRequestDto request)
+    {
+        var message = SwapMessages.DescribeWarnings(warnings, request.MemberNames);
+        if (message is not null)
+        {
+            await Shell.Current.DisplayAlertAsync(title, message, "OK");
+        }
+    }
+
+    // A 409 usually means the card on screen is stale, so the lists are reloaded after any failure.
+    private async Task FailAsync(Exception exception, string fallback)
+    {
+        TrackException(exception);
+        await Shell.Current.DisplayAlertAsync("Erro", SwapMessages.Translate(exception, fallback), "OK");
+        await LoadAsync();
     }
 }

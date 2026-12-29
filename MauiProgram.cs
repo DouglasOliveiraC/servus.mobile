@@ -148,6 +148,8 @@ public static class MauiProgram
 
 		builder.Services.AddTransient<RosterScheduleViewModel>();
 		builder.Services.AddTransient<RosterSchedulePage>();
+		builder.Services.AddTransient<MyRostersViewModel>();
+		builder.Services.AddTransient<MyRostersPage>();
 
 		builder.Services.AddTransient<JoinOrganizationViewModel>();
 		builder.Services.AddTransient<JoinOrganizationPage>();

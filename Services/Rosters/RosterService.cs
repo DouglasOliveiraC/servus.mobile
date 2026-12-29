@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Servus.Mobile.Services.Http;
 using Servus.Mobile.Services.Members;
 
 namespace Servus.Mobile.Services.Rosters;
@@ -46,13 +47,14 @@ public class RosterService : IRosterService
         return result!.Id;
     }
 
-    public async Task UpdateRosterAsync(Guid id, string name, int minIntervalDays, bool requiresAdminApproval, int minDaysAfterReturnBeforeEligible, int minDaysBeforeLeaveBlocked, bool fillShiftsEarliestFirst, TimeOnly serviceDayStartTime, QueueDirection workdayQueueDirection, QueueDirection weekendQueueDirection, IReadOnlyList<ServiceShiftInputDto>? serviceShifts, CancellationToken cancellationToken = default)
+    public async Task UpdateRosterAsync(Guid id, string name, int minIntervalDays, SwapApproval swapApproval, int minDaysAfterReturnBeforeEligible, int minDaysBeforeLeaveBlocked, bool fillShiftsEarliestFirst, TimeOnly serviceDayStartTime, QueueDirection workdayQueueDirection, QueueDirection weekendQueueDirection, IReadOnlyList<ServiceShiftInputDto>? serviceShifts, CancellationToken cancellationToken = default)
     {
         var response = await _httpClient.PutAsJsonAsync($"api/roster/{id}", new
         {
             Name = name,
             MinIntervalDays = minIntervalDays,
-            RequiresAdminApproval = requiresAdminApproval,
+            RequiresAdminApproval = swapApproval != SwapApproval.Never,
+            SwapApproval = swapApproval,
             MinDaysAfterReturnBeforeEligible = minDaysAfterReturnBeforeEligible,
             MinDaysBeforeLeaveBlocked = minDaysBeforeLeaveBlocked,
             FillShiftsEarliestFirst = fillShiftsEarliestFirst,
@@ -127,11 +129,11 @@ public class RosterService : IRosterService
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task DismissReturnPriorityAsync(Guid rosterMemberId, QueueType queueType, string? note, CancellationToken cancellationToken = default)
+    public async Task DismissReturnPriorityAsync(Guid rosterMemberId, QueueType queueType, string? note, DateOnly? grantedOn, CancellationToken cancellationToken = default)
     {
         var response = await _httpClient.PostAsJsonAsync(
             $"api/roster/members/{rosterMemberId}/return-priority/{queueType}/dismiss",
-            new { Note = note },
+            new { Note = note, GrantedOn = grantedOn },
             cancellationToken);
         response.EnsureSuccessStatusCode();
     }
@@ -194,15 +196,23 @@ public class RosterService : IRosterService
     public async Task<SwapDutyAssignmentResultDto> SwapDutyAssignmentAsync(Guid dutyAssignmentId, Guid newMemberId, CancellationToken cancellationToken = default)
     {
         var response = await _httpClient.PutAsJsonAsync($"api/duty-assignment/{dutyAssignmentId}/swap", new { NewMemberId = newMemberId }, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithProblemAsync(cancellationToken);
         var result = await response.Content.ReadFromJsonAsync<SwapDutyAssignmentResultDto>(cancellationToken: cancellationToken);
+        return result!;
+    }
+
+    public async Task<ExchangeDutyAssignmentsResultDto> ExchangeDutyAssignmentsAsync(Guid dutyAssignmentId, Guid otherDutyAssignmentId, CancellationToken cancellationToken = default)
+    {
+        var response = await _httpClient.PutAsJsonAsync($"api/duty-assignment/{dutyAssignmentId}/exchange", new { OtherDutyAssignmentId = otherDutyAssignmentId }, cancellationToken);
+        await response.EnsureSuccessWithProblemAsync(cancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<ExchangeDutyAssignmentsResultDto>(cancellationToken: cancellationToken);
         return result!;
     }
 
     public async Task MoveDutyAssignmentToShiftAsync(Guid dutyAssignmentId, Guid newServiceShiftId, CancellationToken cancellationToken = default)
     {
         var response = await _httpClient.PutAsJsonAsync($"api/duty-assignment/{dutyAssignmentId}/shift", new { NewServiceShiftId = newServiceShiftId }, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithProblemAsync(cancellationToken);
     }
 
     public async Task<Guid?> GetMyMemberIdAsync(CancellationToken cancellationToken = default)

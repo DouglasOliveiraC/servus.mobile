@@ -138,7 +138,7 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
     {
         var confirmed = await Shell.Current.DisplayAlertAsync(
             "Dispensar prioridade",
-            $"{row.Title}: a próxima geração volta a seguir a ordem normal. Os plantões já gerados não mudam.",
+            $"{row.Title}: a próxima geração deixa de compensar esta vez perdida. Os plantões já gerados não mudam.",
             "Dispensar",
             "Cancelar");
         if (!confirmed) return;
@@ -150,7 +150,7 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
         try
         {
             await RunTrackedAsync("RosterMemberProfile.DismissReturnPriority", () =>
-                _rosterService.DismissReturnPriorityAsync(_rosterMemberId, row.QueueType, string.IsNullOrWhiteSpace(note) ? null : note.Trim()));
+                _rosterService.DismissReturnPriorityAsync(_rosterMemberId, row.QueueType, string.IsNullOrWhiteSpace(note) ? null : note.Trim(), row.GrantedOn));
         }
         catch (Exception)
         {
@@ -207,8 +207,10 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
         NextUpBadges = string.Join(" · ", badges);
         HasNextUpBadges = !string.IsNullOrEmpty(NextUpBadges);
 
-        Fill(PendingReturnPriorities, (profile.PendingReturnPriorities ?? []).Select(ReturnPriorityRow.From));
+        Fill(PendingReturnPriorities, (profile.PendingReturnPriorities ?? []).Select(ReturnPriorityRow.From)
+            .Concat((profile.ScheduledRepayments ?? []).Select(ReturnPriorityRow.From)));
         HasStructuredReturnPriorities = PendingReturnPriorities.Count > 0;
+        HasReturnPriority |= HasStructuredReturnPriorities;
         Fill(UpcomingDuties, profile.UpcomingDuties.Select(DutyRow.From));
         Fill(RecentDuties, profile.RecentDuties.Select(DutyRow.From));
         Fill(Swaps, profile.SwapHistory.Select(SwapRow.From));
@@ -222,14 +224,33 @@ public partial class RosterMemberProfileViewModel : BaseViewModel
     }
 }
 
-public record ReturnPriorityRow(QueueType QueueType, string Title, string Detail)
+public record ReturnPriorityRow(QueueType QueueType, DateOnly? GrantedOn, string Title, string Detail, bool CanDismiss = true)
 {
     public static ReturnPriorityRow From(RosterMemberReturnPriorityDto priority) => new(
         priority.QueueType,
-        priority.QueueType == QueueType.Weekend ? "Fim de semana" : "Dia útil",
-        $"Ausente até {priority.UnavailabilityEndDate:dd/MM/yyyy} · " + (priority.GrantedOn is { } grantedOn
-            ? $"concedida na geração de {grantedOn:dd/MM/yyyy}"
-            : "anterior ao registro da data; apagar a escala não a remove"));
+        priority.GrantedOn,
+        QueueName(priority.QueueType) + priority.IsForecast switch
+        {
+            true => " · prevista",
+            false => " · efetiva",
+            null => string.Empty
+        },
+        priority.UnavailabilityEndDate is { } endDate
+            ? $"Ausente até {endDate:dd/MM/yyyy} · " + (priority.GrantedOn is { } grantedOn
+                ? $"concedida na geração de {grantedOn:dd/MM/yyyy}"
+                : "anterior ao registro da data; apagar a escala não a remove")
+            : priority is { IsForecast: true, GrantedOn: { } missedOn }
+                ? $"A vez deve passar em {missedOn:dd/MM/yyyy}, se a escala continuar assim."
+                : priority.Reason ?? "Vez perdida por descanso ou outro plantão.");
+
+    public static ReturnPriorityRow From(RosterMemberScheduledRepaymentDto repayment) => new(
+        repayment.QueueType,
+        repayment.GrantedOn,
+        QueueName(repayment.QueueType) + " · efetiva",
+        $"Pagamento previsto no plantão de {repayment.RepaidOn:dd/MM/yyyy}.",
+        CanDismiss: false);
+
+    private static string QueueName(QueueType queueType) => queueType == QueueType.Weekend ? "Fim de semana" : "Dia útil";
 }
 
 public record DutyRow(string Date, string Shift, string DayType, string Companions, bool HasCompanions, bool IsDraft)
